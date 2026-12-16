@@ -36,11 +36,37 @@ $('#unitSystem').addEventListener('change',e=>{unitSystem=e.target.value;try{loc
 const unitDefaults=()=>unitSystem==='imperial'?{length:['Miles','Feet'],weight:['Pounds','Ounces'],temperature:['Fahrenheit','Celsius']}:{length:['Meters','Kilometers'],weight:['Kilograms','Grams'],temperature:['Celsius','Fahrenheit']};
 $('#year').textContent=new Date().getFullYear();
 const grid=$('#toolGrid');
-function renderCards(){grid.innerHTML=tools.map(t=>`<article class="tool-card" data-name="${esc((t.name+' '+t.desc+' '+t.cat).toLowerCase())}" data-category="${esc(t.cat)}"><div class="card-top"><span class="tool-icon ${t.tone}">${esc(t.icon)}</span><span class="tag">${esc(t.cat.toUpperCase())}</span></div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><a class="card-link" href="tools/${t.id}/">Open tool <span>↗</span></a></article>`).join('');}
-function filterTools(){const q=$('#search').value.toLowerCase().trim(),f=$('.filter.active')?.dataset.filter||'All';let n=0;[...grid.children].forEach(c=>{const ok=(f==='All'||c.dataset.category===f)&&(!q||c.dataset.name.includes(q));c.hidden=!ok;if(ok)n++;});$('#toolCount').textContent=n;$('#empty').hidden=n!==0;}
+function renderCards(){
+  grid.innerHTML=tools.map(t=>`<article class="tool-card" data-name="${esc((t.name+' '+t.desc+' '+t.cat).toLowerCase())}" data-category="${esc(t.cat)}"><div class="card-top"><span class="tool-icon ${t.tone}">${esc(t.icon)}</span><span class="tag">${esc(t.cat.toUpperCase())}</span></div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><a class="card-link" href="tools/${t.id}/">Open tool <span>↗</span></a></article>`).join('');
+}
+function filterTools(){
+  const q=$('#search').value.toLowerCase().trim();
+  const active=document.querySelector('.filter.active');
+  const f=active?.dataset.filter||'All';
+  let n=0;
+  grid.querySelectorAll('.tool-card').forEach(c=>{
+    const category=(c.dataset.category||'').trim().toLowerCase();
+    const name=(c.dataset.name||'').toLowerCase();
+    const ok=(f==='All'||category===f.trim().toLowerCase())&&(!q||name.includes(q));
+    c.hidden=!ok;
+    c.style.display=ok?'':'none';
+    if(ok)n++;
+  });
+  $('#toolCount').textContent=String(n);
+  $('#empty').hidden=n!==0;
+  $('#empty').style.display=n===0?'':'none';
+  document.querySelectorAll('.filter').forEach(b=>b.setAttribute('aria-pressed',String(b===active)));
+}
 renderCards();
+filterTools();
 $('#search').addEventListener('input',filterTools);
-document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{ $('.filter.active')?.classList.remove('active');b.classList.add('active');filterTools(); }));
+$('#filters').addEventListener('click',e=>{
+  const b=e.target.closest('button.filter');
+  if(!b)return;
+  document.querySelector('.filter.active')?.classList.remove('active');
+  b.classList.add('active');
+  filterTools();
+});
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#search').focus();}if(e.key==='Escape')closeModal();});
 function closeModal(){modal.hidden=true;body.innerHTML='';}
 $('#closeModal').onclick=closeModal;$('#modalDone').onclick=closeModal;modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
